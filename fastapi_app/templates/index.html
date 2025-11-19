@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AICC 상담 & 피드백 허브</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='styles.css') }}" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <div>
+          <p class="label">Customer Feedback Intelligence</p>
+          <h1>AI 상담원 채팅</h1>
+          <p>
+            AI 상담원은 틀릴 수 있어요. 
+          </p>
+        </div>
+      </header>
+
+      <section class="panels single">
+        <article class="panel">
+          <div class="panel__header">
+            <p class="label">AICC Assistant</p>
+            <h2>고객 상담</h2>
+            <p>VOC나 이슈를 입력하면 AI 상담사가 대응 방안을 제안합니다.</p>
+          </div>
+          <div id="messages" class="messages" aria-live="polite"></div>
+          <form id="chat-form" class="stack gap-sm">
+            <label class="sr-only" for="chat-input">AI에게 전달할 메시지</label>
+            <textarea
+              id="chat-input"
+              placeholder="고객 피드백을 입력하고 엔터를 눌러보세요."
+              rows="3"
+              required
+            ></textarea>
+            <button id="chat-submit" type="submit">AI에게 전송</button>
+          </form>
+        </article>
+      </section>
+    </main>
+
+    <script type="module" src="{{ url_for('static', path='app.js') }}"></script>
+  </body>
+</html>
+
