@@ -30,3 +30,9 @@ app.include_router(analysis.router)
 def render_ui(request: Request):
     return templates.TemplateResponse("index.html", {"request": request})
 
+
+@app.get("/feedback-form", response_class=HTMLResponse, tags=["ui"])
+def render_feedback_form(request: Request):
+    """고객 피드백 등록 페이지"""
+    return templates.TemplateResponse("feedback.html", {"request": request})
+

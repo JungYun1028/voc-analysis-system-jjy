@@ -38,6 +38,7 @@ class FeedbackAnalysisResult(BaseModel):
     category: str
     improvement_suggestion: str
     severity: str
+    response_template: Optional[str] = None  # LLM이 생성한 응대문 템플릿
 
 
 class FeedbackAnalysisResponse(FeedbackAnalysisResult):

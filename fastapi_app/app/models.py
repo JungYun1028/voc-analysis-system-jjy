@@ -42,6 +42,7 @@ class FeedbackAnalysis(Base):
     category = Column(String(50), nullable=False)
     improvement_suggestion = Column(Text, nullable=False)
     severity = Column(String(20), nullable=False)
+    response_template = Column(Text, nullable=True)  # LLM이 생성한 응대문 템플릿
     created_at = Column(DateTime, nullable=False, default=dt.datetime.utcnow)
 
     feedback = relationship("Feedback", back_populates="analysis")

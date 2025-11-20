@@ -14,7 +14,7 @@ FROM feedback
 WHERE deleted_at IS NULL  -- Soft Delete 제외
 ORDER BY created_at DESC;
 
--- 2. feedback_analysis 테이블 전체 조회
+-- 2. feedback_analysis 테이블 전체 조회 (응대문 포함)
 SELECT 
     analysis_id,
     feedback_id,
@@ -24,11 +24,12 @@ SELECT
     category,
     improvement_suggestion,
     severity,
+    response_template,  -- LLM이 생성한 응대문
     created_at
 FROM feedback_analysis
 ORDER BY created_at DESC;
 
--- 3. feedback과 feedback_analysis 조인 조회 (분석 완료된 피드백)
+-- 3. feedback과 feedback_analysis 조인 조회 (분석 완료된 피드백, 응대문 포함)
 SELECT 
     f.feedback_id,
     f.customer_id,
@@ -43,6 +44,7 @@ SELECT
     a.category,
     a.improvement_suggestion,
     a.severity,
+    a.response_template,  -- LLM이 생성한 응대문
     a.created_at AS analysis_created_at
 FROM feedback f
 LEFT JOIN feedback_analysis a ON f.feedback_id = a.feedback_id
@@ -102,7 +104,7 @@ FROM feedback_analysis a
 GROUP BY a.category
 ORDER BY count DESC;
 
--- 8. 특정 피드백의 상세 정보와 분석 결과 조회
+-- 8. 특정 피드백의 상세 정보와 분석 결과 조회 (응대문 포함)
 SELECT 
     f.feedback_id,
     f.customer_id,
@@ -118,9 +120,21 @@ SELECT
     a.category,
     a.improvement_suggestion,
     a.severity,
+    a.response_template,  -- LLM이 생성한 응대문
     a.created_at AS analysis_created_at
 FROM feedback f
 LEFT JOIN feedback_analysis a ON f.feedback_id = a.feedback_id
 WHERE f.feedback_id = ?  -- 특정 feedback_id로 조회 시
   AND f.deleted_at IS NULL;
+
+-- 9. 응대문만 조회 (간단 확인용)
+SELECT 
+    feedback_id,
+    response_template,
+    severity,
+    sentiment,
+    created_at
+FROM feedback_analysis
+WHERE response_template IS NOT NULL
+ORDER BY created_at DESC;
 

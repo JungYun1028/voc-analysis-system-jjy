@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from .. import models
 from ..config import load_api_key
 from ..database import SessionLocal
-from ..services.analysis import analyze_feedback
+from ..services.feedback_analysis import analyze_and_save_feedback, create_analysis_dict
 
 
 class ChatMessage(BaseModel):
@@ -184,35 +184,22 @@ def end_chat_session(payload: EndSessionRequest):
                     "category": existing_analysis.category,
                     "improvement_suggestion": existing_analysis.improvement_suggestion,
                     "severity": existing_analysis.severity,
+                    "response_template": existing_analysis.response_template,
                 },
             }
 
         # 분석 실행
         try:
-            result = analyze_feedback(feedback.content)
-            analysis = models.FeedbackAnalysis(
-                feedback_id=feedback.feedback_id,
-                sentiment=result["sentiment"],
-                summary=result["summary"],
-                keywords=result["keywords"],
-                category=result["category"],
-                improvement_suggestion=result["improvement_suggestion"],
-                severity=result["severity"],
+            analysis, analysis_dict = analyze_and_save_feedback(
+                db=db,
+                feedback=feedback,
+                commit=True,
+                send_notification=False,  # 채팅 세션 종료 시에는 알림 전송하지 않음
             )
-            db.add(analysis)
-            db.commit()
-            db.refresh(analysis)
 
             return {
                 "feedback_id": feedback.feedback_id,
-                "analysis": {
-                    "sentiment": analysis.sentiment,
-                    "summary": analysis.summary,
-                    "keywords": analysis.keywords,
-                    "category": analysis.category,
-                    "improvement_suggestion": analysis.improvement_suggestion,
-                    "severity": analysis.severity,
-                },
+                "analysis": analysis_dict,
             }
         except Exception as exc:
             db.rollback()

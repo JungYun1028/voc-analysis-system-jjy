@@ -16,7 +16,20 @@ PROMPT = textwrap.dedent(
     - category: choose one from ["제품", "배송", "서비스"]
     - improvement_suggestion: Korean actionable recommendation
     - severity: one of low, medium, high, critical
-
+    - response_template: professional Korean customer service response template (2-3 sentences, polite and empathetic)
+    
+    Severity 판단 기준:
+    - critical: 법적 분쟁 위험, 소비자고소원/공정거래위원회 신고 언급, 심각한 안전사고, 대량 환불 요청, 명시적 고소/소송 의사 표현
+    - high: 강한 불만, 환불/교환 요청, 서비스 중단 위협, 부정적 리뷰 작성 의사 표현
+    - medium: 보통 수준의 불만이나 개선 요청
+    - low: 경미한 불편사항이나 건의사항
+    
+    response_template 작성 가이드:
+    - 고객의 감정에 공감하고 사과의 마음을 표현
+    - 구체적인 해결 방안이나 다음 단계를 제시
+    - 전문적이고 정중한 톤 유지
+    - 예: "고객님의 소중한 의견 감사합니다. 불편을 드려 정말 죄송합니다. 말씀해주신 내용을 즉시 검토하여 개선하겠습니다. 추가 문의사항이 있으시면 언제든지 연락 주시기 바랍니다."
+    
     Ensure valid JSON without markdown.
     Feedback summary:
     {summary}
@@ -51,6 +64,7 @@ def analyze_feedback(summary: str) -> dict:
             "keywords": "분석실패",
             "category": "서비스",
             "improvement_suggestion": "분석을 다시 시도해주세요.",
-            "severity": "medium"
+            "severity": "medium",
+            "response_template": "고객님의 의견 감사합니다. 말씀해주신 내용을 검토하여 지속적으로 서비스를 개선해 나가겠습니다."
         }
 

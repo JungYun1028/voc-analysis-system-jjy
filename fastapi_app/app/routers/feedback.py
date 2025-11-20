@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from .. import models, schemas
 from ..database import SessionLocal
-from ..services.analysis import analyze_feedback
+from ..services.feedback_analysis import analyze_and_save_feedback
 
 router = APIRouter(prefix="/feedback", tags=["feedback"])
 
@@ -39,28 +39,13 @@ def create_feedback(payload: schemas.FeedbackCreate, db: Session = Depends(get_d
     # 자동 분석 실행
     analysis_result = None
     try:
-        result = analyze_feedback(feedback.content)
-        analysis = models.FeedbackAnalysis(
-            feedback_id=feedback.feedback_id,
-            sentiment=result["sentiment"],
-            summary=result["summary"],
-            keywords=result["keywords"],
-            category=result["category"],
-            improvement_suggestion=result["improvement_suggestion"],
-            severity=result["severity"],
+        _, analysis_result = analyze_and_save_feedback(
+            db=db,
+            feedback=feedback,
+            commit=False,  # flush만 하고 나중에 commit
+            send_notification=True,
         )
-        db.add(analysis)
-        db.flush()  # 분석도 flush하여 저장
-        
-        # 응답용 분석 결과 준비
-        analysis_result = {
-            "sentiment": result["sentiment"],
-            "summary": result["summary"],
-            "keywords": result["keywords"],
-            "category": result["category"],
-            "improvement_suggestion": result["improvement_suggestion"],
-            "severity": result["severity"],
-        }
+        print(f"[DEBUG] 피드백 #{feedback.feedback_id} 분석 완료 - severity: {analysis_result['severity']}")
     except Exception as exc:
         # 분석 실패해도 피드백은 저장되도록
         print(f"[WARN] Failed to analyze feedback {feedback.feedback_id}: {exc}")
@@ -163,31 +148,13 @@ def update_feedback(
     # content가 변경되었으면 재분석
     if "content" in update_data:
         try:
-            result = analyze_feedback(feedback.content)
-            # 기존 분석이 있으면 업데이트, 없으면 생성
-            existing_analysis = (
-                db.query(models.FeedbackAnalysis)
-                .filter(models.FeedbackAnalysis.feedback_id == feedback_id)
-                .first()
+            _, _ = analyze_and_save_feedback(
+                db=db,
+                feedback=feedback,
+                commit=False,  # 나중에 commit
+                send_notification=True,
             )
-            if existing_analysis:
-                existing_analysis.sentiment = result["sentiment"]
-                existing_analysis.summary = result["summary"]
-                existing_analysis.keywords = result["keywords"]
-                existing_analysis.category = result["category"]
-                existing_analysis.improvement_suggestion = result["improvement_suggestion"]
-                existing_analysis.severity = result["severity"]
-            else:
-                analysis = models.FeedbackAnalysis(
-                    feedback_id=feedback.feedback_id,
-                    sentiment=result["sentiment"],
-                    summary=result["summary"],
-                    keywords=result["keywords"],
-                    category=result["category"],
-                    improvement_suggestion=result["improvement_suggestion"],
-                    severity=result["severity"],
-                )
-                db.add(analysis)
+            print(f"[DEBUG] 피드백 #{feedback_id} 재분석 완료")
         except Exception as exc:
             print(f"[WARN] Failed to re-analyze feedback {feedback_id}: {exc}")
 

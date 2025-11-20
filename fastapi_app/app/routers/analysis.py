@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from .. import models, schemas
 from ..database import SessionLocal
-from ..services.analysis import analyze_feedback
+from ..services.feedback_analysis import analyze_and_save_feedback
 
 router = APIRouter(prefix="/analysis", tags=["analysis"])
 
@@ -35,46 +35,21 @@ def analyze_feedback_entry(feedback_id: int, db: Session = Depends(get_db)):
     if feedback.deleted_at:
         raise HTTPException(status_code=400, detail="삭제된 피드백은 분석할 수 없습니다.")
 
-    # 분석 실행
+    # 분석 실행 및 저장
     try:
-        result = analyze_feedback(feedback.content)
+        final_analysis, _ = analyze_and_save_feedback(
+            db=db,
+            feedback=feedback,
+            commit=True,
+            send_notification=True,
+        )
+        print(f"[DEBUG] 피드백 #{feedback_id} 분석 완료")
+        return final_analysis
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"분석 중 오류가 발생했습니다: {str(exc)}",
         ) from exc
 
-    # 기존 분석이 있는지 확인
-    existing_analysis = (
-        db.query(models.FeedbackAnalysis)
-        .filter(models.FeedbackAnalysis.feedback_id == feedback_id)
-        .first()
-    )
 
-    if existing_analysis:
-        # 기존 분석 업데이트
-        existing_analysis.sentiment = result["sentiment"]
-        existing_analysis.summary = result["summary"]
-        existing_analysis.keywords = result["keywords"]
-        existing_analysis.category = result["category"]
-        existing_analysis.improvement_suggestion = result["improvement_suggestion"]
-        existing_analysis.severity = result["severity"]
-        db.commit()
-        db.refresh(existing_analysis)
-        return existing_analysis
-    else:
-        # 새 분석 생성
-        analysis = models.FeedbackAnalysis(
-            feedback_id=feedback.feedback_id,
-            sentiment=result["sentiment"],
-            summary=result["summary"],
-            keywords=result["keywords"],
-            category=result["category"],
-            improvement_suggestion=result["improvement_suggestion"],
-            severity=result["severity"],
-        )
-        db.add(analysis)
-        db.commit()
-        db.refresh(analysis)
-        return analysis
 

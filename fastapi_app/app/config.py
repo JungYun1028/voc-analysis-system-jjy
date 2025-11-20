@@ -25,3 +25,20 @@ def load_api_key() -> str:
 
     return key
 
+
+@lru_cache(maxsize=1)
+def load_slack_webhook_url() -> str | None:
+    """
+    secret.json에서 Slack Webhook URL을 로드합니다.
+    없으면 None을 반환합니다.
+    """
+    if not SECRET_PATH.exists():
+        return None
+
+    try:
+        with SECRET_PATH.open("r", encoding="utf-8") as fp:
+            data = json.load(fp)
+        return data.get("slack_webhook_url")
+    except Exception:
+        return None
+
